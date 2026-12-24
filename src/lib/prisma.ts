@@ -1,4 +1,3 @@
-import { PrismaPg } from '@prisma/adapter-pg';
 import { readReplicas } from '@prisma/extension-read-replicas';
 import debug from 'debug';
 import { PrismaClient } from '@/generated/prisma/client';
@@ -10,6 +9,7 @@ import {
   SESSION_COLUMNS,
 } from './constants';
 import { filtersObjectToArray } from './params';
+import { MeteredPg } from './pg-transfer';
 import type { Operator, PropertyFilter, QueryFilters, QueryOptions } from './types';
 
 const log = debug('umami:prisma');
@@ -888,7 +888,7 @@ function getClient() {
 
   const schema = getSchema();
 
-  const baseAdapter = new PrismaPg({ connectionString: url }, { schema });
+  const baseAdapter = new MeteredPg(url, schema, 'primary');
 
   const baseClient = new PrismaClient({
     adapter: baseAdapter,
@@ -906,7 +906,7 @@ function getClient() {
     return baseClient;
   }
 
-  const replicaAdapter = new PrismaPg({ connectionString: replicaUrl }, { schema });
+  const replicaAdapter = new MeteredPg(replicaUrl, schema, 'replica');
 
   const replicaClient = new PrismaClient({
     adapter: replicaAdapter,
